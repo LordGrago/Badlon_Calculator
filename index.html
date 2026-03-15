@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BADLON — Финансовый калькулятор</title>
+<style>
+:root {
+  --bg: #faf9f6; --bg2: #f2f0eb; --bg3: #e8e6e0;
+  --tx: #1a1a18; --tx2: #6b6a65; --tx3: #9e9d97;
+  --accent: #2d2d2b; --purple: #7F77DD; --teal: #1D9E75;
+  --coral: #D85A30; --amber: #C88A1A; --pink: #D4537E;
+  --blue: #378ADD; --red: #c0392b; --green: #27ae60;
+  --border: #d5d3cd; --radius: 8px;
+  --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  --mono: 'Cascadia Code', 'Fira Code', 'Consolas', monospace;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body { font-family: var(--font); background: var(--bg); color: var(--tx); line-height: 1.6; }
+</style>
+<style>
+.container { max-width: 900px; margin: 0 auto; padding: 2rem 1.5rem 4rem; }
+header { text-align: center; padding: 3rem 0 2rem; border-bottom: 1px solid var(--border); margin-bottom: 2rem; }
+header h1 { font-size: 1.1rem; letter-spacing: 6px; text-transform: uppercase; font-weight: 400; }
+header p { font-size: 0.82rem; color: var(--tx2); margin-top: 0.5rem; }
+.section { margin-bottom: 3rem; }
+.section-head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 1.2rem; padding-bottom: 0.6rem; border-bottom: 2px solid var(--accent); }
+.section-head h2 { font-size: 0.85rem; letter-spacing: 3px; text-transform: uppercase; font-weight: 600; }
+.section-head .tag { font-size: 0.7rem; background: var(--bg3); padding: 2px 10px; border-radius: 10px; color: var(--tx2); }
+.desc { font-size: 0.82rem; color: var(--tx2); margin-bottom: 1.2rem; line-height: 1.7; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.grid3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+.grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 12px; }
+.card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+.card-dark { background: var(--bg2); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; }
+</style>
+<style>
+label { font-size: 0.78rem; color: var(--tx2); display: block; margin-bottom: 3px; }
+input[type="number"], input[type="text"] {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;
+  font-family: var(--mono); font-size: 0.85rem; background: #fff; color: var(--tx);
+  transition: border-color 0.2s;
+}
+input[type="number"]:focus, input[type="text"]:focus { outline: none; border-color: var(--purple); }
+input[type="number"]::-webkit-inner-spin-button { opacity: 0.3; }
+.input-row { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.input-row label { margin-bottom: 0; min-width: 140px; flex-shrink: 0; }
+.input-row input { max-width: 120px; text-align: right; }
+.input-row .unit { font-size: 0.75rem; color: var(--tx3); min-width: 30px; }
+.result-box { background: var(--accent); color: #fff; border-radius: var(--radius); padding: 16px 20px; margin: 16px 0; }
+.result-box .r-label { font-size: 0.72rem; text-transform: uppercase; letter-spacing: 1.5px; opacity: 0.6; }
+.result-box .r-value { font-size: 1.6rem; font-weight: 600; font-family: var(--mono); }
+.result-box .r-sub { font-size: 0.75rem; opacity: 0.5; margin-top: 2px; }
+.result-row { display: flex; justify-content: space-between; align-items: baseline; padding: 6px 0; border-bottom: 1px solid var(--bg3); }
+.result-row:last-child { border-bottom: none; }
+.result-row .rr-label { font-size: 0.8rem; color: var(--tx2); }
+.result-row .rr-value { font-size: 0.85rem; font-family: var(--mono); font-weight: 500; }
+.result-row.total { border-top: 2px solid var(--accent); border-bottom: none; padding-top: 10px; margin-top: 4px; }
+.result-row.total .rr-label, .result-row.total .rr-value { font-weight: 700; color: var(--tx); font-size: 0.9rem; }
+</style>
+<style>
+.btn { padding: 7px 16px; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; font-size: 0.78rem; font-family: var(--font); color: var(--tx2); transition: all 0.15s; }
+.btn:hover { background: var(--bg2); border-color: var(--tx3); }
+.btn-sm { padding: 4px 10px; font-size: 0.72rem; }
+.btn-add { border-style: dashed; color: var(--teal); border-color: var(--teal); }
+.btn-add:hover { background: #e1f5ee; }
+.btn-del { color: var(--red); border-color: transparent; background: transparent; padding: 2px 8px; }
+.btn-del:hover { background: #fce8e8; }
+.expense-row { display: flex; gap: 8px; align-items: center; margin-bottom: 6px; padding: 6px 10px; background: var(--bg2); border-radius: 6px; }
+.expense-row input[type="text"] { flex: 1; border: none; background: transparent; font-size: 0.8rem; }
+.expense-row input[type="number"] { width: 70px; text-align: right; }
+.expense-row .pct { font-size: 0.75rem; color: var(--tx3); }
+.project-card { background: #fff; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; }
+.project-card h4 { font-size: 0.85rem; font-weight: 600; margin-bottom: 10px; display: flex; justify-content: space-between; align-items: center; }
+.project-card .margin-badge { font-size: 0.72rem; padding: 2px 8px; border-radius: 10px; font-weight: 500; }
+.color-teal { color: var(--teal); }
+.color-purple { color: var(--purple); }
+.color-coral { color: var(--coral); }
+.color-amber { color: var(--amber); }
+.highlight { background: #fffde7; border-left: 3px solid var(--amber); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 12px 0; font-size: 0.8rem; }
+</style>
+<style>
+.glossary { border: 1px solid var(--border); border-radius: var(--radius); margin-bottom: 2.5rem; overflow: hidden; }
+.glossary-toggle { width: 100%; padding: 12px 16px; background: var(--bg2); border: none; cursor: pointer; font-family: var(--font); font-size: 0.82rem; font-weight: 600; text-align: left; display: flex; justify-content: space-between; align-items: center; color: var(--tx); }
+.glossary-toggle:hover { background: var(--bg3); }
+.glossary-body { display: none; padding: 16px; }
+.glossary-body.open { display: block; }
+.gl-item { display: grid; grid-template-columns: 170px 1fr; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--bg3); }
+.gl-item:last-child { border-bottom: none; }
+.gl-term { font-weight: 600; font-size: 0.82rem; }
+.gl-term small { font-weight: 400; color: var(--tx3); }
+.gl-def { font-size: 0.8rem; color: var(--tx2); }
+.notes-area { margin-top: 12px; }
+.note-block { background: #fff; border: 1px solid #e8dfa8; border-radius: 4px; padding: 4px 8px; margin-bottom: 4px; position: relative; display: flex; align-items: flex-start; gap: 6px; }
+.note-block textarea { flex: 1; border: none; resize: none; font-family: var(--font); font-size: 0.75rem; min-height: 22px; max-height: 80px; background: transparent; color: var(--tx); line-height: 1.4; padding: 2px 0; overflow-y: auto; }
+.note-block textarea:focus { outline: none; }
+.note-block .note-time { font-size: 0.62rem; color: var(--tx3); white-space: nowrap; padding-top: 4px; }
+.note-block .btn-del { padding: 0 4px; font-size: 0.65rem; flex-shrink: 0; }
+.note-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px; }
+.note-header span { font-size: 0.7rem; color: var(--tx3); text-transform: uppercase; letter-spacing: 1px; }
+.tab-row { display: flex; gap: 4px; margin-bottom: 16px; background: var(--bg2); border-radius: 6px; padding: 3px; }
+.tab-btn { padding: 6px 14px; border: none; background: transparent; cursor: pointer; font-size: 0.78rem; font-family: var(--font); border-radius: 4px; color: var(--tx2); }
+.tab-btn.active { background: #fff; color: var(--tx); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+.sub-section { margin: 16px 0; padding: 16px; background: var(--bg2); border-radius: var(--radius); }
+.sub-section h3 { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 1.5px; color: var(--tx2); margin-bottom: 12px; }
+hr.sep { border: none; border-top: 1px solid var(--border); margin: 2rem 0; }
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <h1>B A D L O N</h1>
+  <p>Финансовый калькулятор · три канала дохода · 2026</p>
+  <button class="btn" onclick="resetDefaults()" style="margin-top:12px;font-size:0.72rem;letter-spacing:0.5px">↺ Сбросить на стандартные значения</button>
+</header>
+
+<!-- GLOSSARY -->
+<div class="glossary">
+  <button class="glossary-toggle" onclick="this.nextElementSibling.classList.toggle('open')">
+    📖 Глоссарий терминов — нажмите, чтобы развернуть <span>▼</span>
+  </button>
+  <div class="glossary-body">
+    <div class="gl-item"><div class="gl-term">Выручка <small>(Revenue)</small></div><div class="gl-def">Все деньги, которые приходят на счёт. До вычета любых расходов.</div></div>
+    <div class="gl-item"><div class="gl-term">Маржа <small>(Margin)</small></div><div class="gl-def">Сколько остаётся после вычета расходов. Маржа 60% значит: из €100 выручки €60 — чистые.</div></div>
+    <div class="gl-item"><div class="gl-term">Чёрн <small>(Churn)</small></div><div class="gl-def">Процент подписчиков, которые отписываются каждый месяц. Чем ниже — тем лучше. 3-4% — хорошо для платформы.</div></div>
+    <div class="gl-item"><div class="gl-term">Конверсия <small>(Conversion)</small></div><div class="gl-def">Из 100 человек, которые зашли на сайт, сколько подписалось? Если 2 — конверсия 2%.</div></div>
+    <div class="gl-item"><div class="gl-term">ARPU</div><div class="gl-def">Средний доход с одного подписчика в месяц. Если есть разные тарифы — это средневзвешенная цена.</div></div>
+    <div class="gl-item"><div class="gl-term">CAC <small>(Customer Acquisition Cost)</small></div><div class="gl-def">Сколько стоит привлечь одного нового подписчика. Считается: бюджет маркетинга ÷ число новых подписчиков.</div></div>
+    <div class="gl-item"><div class="gl-term">LTV <small>(Lifetime Value)</small></div><div class="gl-def">Сколько денег принесёт один подписчик за всё время подписки. Чем дольше остаётся — тем выше LTV.</div></div>
+    <div class="gl-item"><div class="gl-term">Юнит-экономика <small>(Unit Economics)</small></div><div class="gl-def">Прибыльность одной единицы: одного подписчика, одного проекта, одной продажи. Если юнит-экономика положительная — бизнес здоров.</div></div>
+    <div class="gl-item"><div class="gl-term">Эквайринг <small>(Payment processing)</small></div><div class="gl-def">Комиссия платёжной системы (Stripe, PayPal) за приём карт. Обычно 2.5–3.5%.</div></div>
+    <div class="gl-item"><div class="gl-term">Recurring <small>(Рекуррентный)</small></div><div class="gl-def">Доход, который приходит автоматически каждый месяц от подписок. Самый ценный тип дохода.</div></div>
+    <div class="gl-item"><div class="gl-term">GMV <small>(Gross Merchandise Value)</small></div><div class="gl-def">Общий оборот продаж в магазине. Наш доход = GMV × наш процент комиссии.</div></div>
+    <div class="gl-item"><div class="gl-term">Себестоимость <small>(COGS)</small></div><div class="gl-def">Прямые затраты на создание продукта: печать, команда, материалы. Не включает постоянные расходы (аренда, зарплаты офиса).</div></div>
+  </div>
+</div>
+
+<!-- ============================================ -->
+<!-- КАНАЛ 1: ПОДПИСКИ -->
+<!-- ============================================ -->
+<div class="section" id="sec-subs">
+<div class="section-head">
+  <h2>Канал 1 — Подписки (Subscriptions)</h2>
+  <span class="tag">recurring revenue</span>
+</div>
+<p class="desc">Не paywall за контент — а доступ к профессиональной платформе: портфолио, мэтчинг с брендами, прямые заказы. Одна работа через Badlon окупает подписку на годы.</p>
+
+<!-- PRICING -->
+<div class="sub-section">
+<h3>Тарифы и цены</h3>
+<div class="grid2">
+  <div class="card">
+    <label>Creator — цена/мес (€)</label>
+    <input type="number" id="s-price1" value="12" min="0" step="1" oninput="calcSubs()">
+    <label style="margin-top:8px">Доля подписчиков на Creator (%)</label>
+    <input type="number" id="s-share1" value="100" min="0" max="100" oninput="calcSubs()">
+  </div>
+  <div class="card">
+    <label>Pro — цена/мес (€) <small style="color:var(--tx3)">[0 = отключён]</small></label>
+    <input type="number" id="s-price2" value="0" min="0" step="1" oninput="calcSubs()">
+    <label style="margin-top:8px">Доля подписчиков на Pro (%)</label>
+    <input type="number" id="s-share2" value="0" min="0" max="100" oninput="calcSubs()">
+  </div>
+</div>
+<div style="margin-top:10px">
+  <div class="input-row"><label>НДС / Tax (%)</label><input type="number" id="s-tax" value="20" min="0" max="50" oninput="calcSubs()"><span class="unit">%</span></div>
+</div>
+</div>
+
+<!-- EXPENSES -->
+<div class="sub-section">
+<h3>Статьи расходов (% от выручки)</h3>
+<div id="s-expenses">
+  <div class="expense-row"><input type="text" value="Эквайринг (Payment processing)" readonly><input type="number" id="s-exp-acq" value="3" min="0" max="100" step="0.5" oninput="calcSubs()"><span class="pct">%</span></div>
+  <div class="expense-row"><input type="text" value="Разработка и поддержка (Dev)" readonly><input type="number" id="s-exp-dev" value="24" min="0" max="100" step="1" oninput="calcSubs()"><span class="pct">%</span></div>
+  <div class="expense-row"><input type="text" value="Хостинг (Hosting)" readonly><input type="number" id="s-exp-host" value="5" min="0" max="100" step="0.5" oninput="calcSubs()"><span class="pct">%</span></div>
+  <div class="expense-row"><input type="text" value="Софт и сервисы (SaaS)" readonly><input type="number" id="s-exp-saas" value="1" min="0" max="100" step="0.5" oninput="calcSubs()"><span class="pct">%</span></div>
+  <div class="expense-row"><input type="text" value="Маркетинг (Marketing)" readonly><input type="number" id="s-exp-mkt" value="7" min="0" max="100" step="0.5" oninput="calcSubs()"><span class="pct">%</span></div>
+  <div class="expense-row"><input type="text" value="Налог на прибыль (Income tax)" readonly><input type="number" id="s-exp-tax" value="15" min="0" max="100" step="1" oninput="calcSubs()"><span class="pct">%</span></div>
+</div>
+<div id="s-custom-expenses"></div>
+<button class="btn btn-add btn-sm" onclick="addSubExpense()" style="margin-top:6px">+ Добавить статью расходов</button>
+<div style="margin-top:12px">
+  <div class="result-row"><span class="rr-label">Суммарные расходы</span><span class="rr-value" id="s-total-exp">55%</span></div>
+  <div class="result-row"><span class="rr-label">Маржа с подписчика</span><span class="rr-value color-teal" id="s-margin-pct">45%</span></div>
+</div>
+</div>
+
+<!-- TRAFFIC & CONVERSION -->
+<div class="sub-section">
+<h3>Трафик и конверсия</h3>
+<div class="grid2">
+  <div>
+    <div class="input-row"><label>Органический трафик/мес</label><input type="number" id="s-org-traffic" value="15000" min="0" step="1000" oninput="calcSubs()"></div>
+    <div class="input-row"><label>Конверсия органики (%)</label><input type="number" id="s-org-conv" value="0.5" min="0" max="10" step="0.1" oninput="calcSubs()"><span class="unit">%</span></div>
+  </div>
+  <div>
+    <div class="input-row"><label>Платный трафик/мес</label><input type="number" id="s-paid-traffic" value="3000" min="0" step="500" oninput="calcSubs()"></div>
+    <div class="input-row"><label>Конверсия платного (%)</label><input type="number" id="s-paid-conv" value="2.0" min="0" max="15" step="0.1" oninput="calcSubs()"><span class="unit">%</span></div>
+  </div>
+</div>
+<div class="grid3" style="margin-top:10px">
+  <div class="input-row"><label>Из VSP/мес</label><input type="number" id="s-vsp-subs" value="20" min="0" step="5" oninput="calcSubs()"></div>
+  <div class="input-row"><label>Сарафанное радио/мес</label><input type="number" id="s-wom-subs" value="10" min="0" step="5" oninput="calcSubs()"></div>
+  <div class="input-row"><label>Churn (%/мес)</label><input type="number" id="s-churn" value="4" min="0" max="20" step="0.5" oninput="calcSubs()"><span class="unit">%</span></div>
+</div>
+<div style="margin-top:12px">
+  <div class="result-row"><span class="rr-label">Новых подписчиков/мес (всего)</span><span class="rr-value" id="s-new-per-month">—</span></div>
+  <div class="result-row"><span class="rr-label">CAC (стоимость привлечения)</span><span class="rr-value" id="s-cac">—</span></div>
+</div>
+</div>
+
+<!-- PROJECTION -->
+<div class="sub-section">
+<h3>Прогноз на 12 месяцев</h3>
+<div style="overflow-x:auto">
+<table style="width:100%;border-collapse:collapse;font-size:0.78rem" id="s-projection-table">
+  <thead>
+    <tr style="background:var(--bg3)">
+      <th style="padding:6px 8px;text-align:left">Месяц</th>
+      <th style="padding:6px 8px;text-align:right">Новые</th>
+      <th style="padding:6px 8px;text-align:right">Ушло (churn)</th>
+      <th style="padding:6px 8px;text-align:right">Итого</th>
+      <th style="padding:6px 8px;text-align:right">Выручка/мес</th>
+      <th style="padding:6px 8px;text-align:right">Чистыми/мес</th>
+    </tr>
+  </thead>
+  <tbody id="s-projection-body"></tbody>
+</table>
+</div>
+</div>
+
+<!-- TOTALS -->
+<div class="grid3">
+  <div class="result-box">
+    <div class="r-label">Подписчиков к декабрю</div>
+    <div class="r-value" id="s-total-subs">—</div>
+  </div>
+  <div class="result-box" style="background:var(--purple)">
+    <div class="r-label">Выручка за год</div>
+    <div class="r-value" id="s-total-rev">—</div>
+  </div>
+  <div class="result-box" style="background:var(--teal)">
+    <div class="r-label">Чистыми за год</div>
+    <div class="r-value" id="s-total-net">—</div>
+    <div class="r-sub" id="s-total-ltv"></div>
+  </div>
+</div>
+
+<!-- NOTES -->
+<div class="notes-area" id="notes-subs">
+  <div class="note-header"><span>Заметки — подписки</span><button class="btn btn-sm" onclick="addNote('notes-subs')">+ Заметка</button></div>
+</div>
+</div>
+<hr class="sep">
+
+<!-- ============================================ -->
+<!-- КАНАЛ 2: ПРОЕКТЫ (VSP) -->
+<!-- ============================================ -->
+<div class="section" id="sec-vsp">
+<div class="section-head">
+  <h2>Канал 2 — Проекты (Special Projects)</h2>
+  <span class="tag">production revenue</span>
+</div>
+<p class="desc">Два уровня: Special (компактный формат) и Very Special (полный продакшн). Digital-first подход снижает затраты и повышает маржу. Каждый проект — и прибыль, и контент для платформы.</p>
+
+<div id="vsp-projects">
+<!-- Project Type 1 -->
+<div class="project-card" id="vsp-p-0">
+  <h4>
+    <span>Digital editorial <small style="font-weight:400;color:var(--tx3)">(Special)</small></span>
+    <span class="margin-badge" id="vsp-p-0-badge" style="background:#e1f5ee;color:var(--teal)">—</span>
+  </h4>
+  <div class="grid4">
+    <div><label>Цена (€)</label><input type="number" id="vsp-p-0-price" value="3000" min="0" step="500" oninput="calcVSP()"></div>
+    <div><label>Кол-во/год</label><input type="number" id="vsp-p-0-qty" value="6" min="0" step="1" oninput="calcVSP()"></div>
+    <div><label>Команда (€)</label><input type="number" id="vsp-p-0-team" value="300" min="0" step="100" oninput="calcVSP()"></div>
+    <div><label>Постпродакшн (€)</label><input type="number" id="vsp-p-0-post" value="200" min="0" step="50" oninput="calcVSP()"></div>
+  </div>
+  <div class="grid4" style="margin-top:6px">
+    <div><label>Веб-разработка (€)</label><input type="number" id="vsp-p-0-web" value="100" min="0" step="50" oninput="calcVSP()"></div>
+    <div><label>Прочие расходы (€)</label><input type="number" id="vsp-p-0-other" value="50" min="0" step="50" oninput="calcVSP()"></div>
+    <div><label style="color:var(--tx3)">Итого затрат</label><div id="vsp-p-0-cost" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0">—</div></div>
+    <div><label style="color:var(--tx3)">Маржа</label><div id="vsp-p-0-margin" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0;color:var(--teal)">—</div></div>
+  </div>
+</div>
+
+<!-- Project Type 2 -->
+<div class="project-card" id="vsp-p-2">
+  <h4>
+    <span>Full campaign <small style="font-weight:400;color:var(--tx3)">(Very Special)</small></span>
+    <span class="margin-badge" id="vsp-p-2-badge" style="background:#eeedfe;color:var(--purple)">—</span>
+  </h4>
+  <div class="grid4">
+    <div><label>Цена (€)</label><input type="number" id="vsp-p-2-price" value="8000" min="0" step="500" oninput="calcVSP()"></div>
+    <div><label>Кол-во/год</label><input type="number" id="vsp-p-2-qty" value="2" min="0" step="1" oninput="calcVSP()"></div>
+    <div><label>Команда (€)</label><input type="number" id="vsp-p-2-team" value="3000" min="0" step="100" oninput="calcVSP()"></div>
+    <div><label>Постпродакшн (€)</label><input type="number" id="vsp-p-2-post" value="800" min="0" step="50" oninput="calcVSP()"></div>
+  </div>
+  <div class="grid4" style="margin-top:6px">
+    <div><label>Веб-разработка (€)</label><input type="number" id="vsp-p-2-web" value="800" min="0" step="50" oninput="calcVSP()"></div>
+    <div><label>Прочие расходы (€)</label><input type="number" id="vsp-p-2-other" value="400" min="0" step="50" oninput="calcVSP()"></div>
+    <div><label style="color:var(--tx3)">Итого затрат</label><div id="vsp-p-2-cost" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0">—</div></div>
+    <div><label style="color:var(--tx3)">Маржа</label><div id="vsp-p-2-margin" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0;color:var(--teal)">—</div></div>
+  </div>
+</div>
+
+<!-- Project Type 4: Content Retainer -->
+<div class="project-card" id="vsp-p-3">
+  <h4>
+    <span>Content retainer <small style="font-weight:400;color:var(--tx3)">(Special, recurring)</small></span>
+    <span class="margin-badge" id="vsp-p-3-badge" style="background:#faeeda;color:var(--amber)">—</span>
+  </h4>
+  <div class="grid4">
+    <div><label>Цена/мес (€)</label><input type="number" id="vsp-p-3-price" value="2000" min="0" step="100" oninput="calcVSP()"></div>
+    <div><label>Месяцев в году</label><input type="number" id="vsp-p-3-qty" value="4" min="0" step="1" oninput="calcVSP()"></div>
+    <div><label>Команда/мес (€)</label><input type="number" id="vsp-p-3-team" value="400" min="0" step="50" oninput="calcVSP()"></div>
+    <div><label>Постпродакшн/мес (€)</label><input type="number" id="vsp-p-3-post" value="150" min="0" step="50" oninput="calcVSP()"></div>
+  </div>
+  <div class="grid4" style="margin-top:6px">
+    <div><label>Прочие/мес (€)</label><input type="number" id="vsp-p-3-web" value="0" min="0" step="50" oninput="calcVSP()"></div>
+    <div><label>—</label><input type="number" id="vsp-p-3-other" value="0" min="0" step="50" oninput="calcVSP()"></div>
+    <div><label style="color:var(--tx3)">Итого затрат</label><div id="vsp-p-3-cost" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0">—</div></div>
+    <div><label style="color:var(--tx3)">Маржа</label><div id="vsp-p-3-margin" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0;color:var(--teal)">—</div></div>
+  </div>
+</div>
+</div><!-- end vsp-projects -->
+
+<button class="btn btn-add" onclick="addVSPProject()" style="margin-top:6px;width:100%">+ Добавить тип проекта</button>
+
+<!-- VSP Summary -->
+<div style="margin-top:20px; padding:16px; background:var(--bg2); border-radius:var(--radius)">
+<h3 style="font-size:0.78rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--tx2);margin-bottom:12px">Сводка по проектам</h3>
+<div id="vsp-summary-rows"></div>
+<div class="result-row total"><span class="rr-label">ИТОГО выручка за год</span><span class="rr-value" id="vsp-total-rev">—</span></div>
+<div class="result-row total"><span class="rr-label">ИТОГО чистыми за год</span><span class="rr-value color-teal" id="vsp-total-net">—</span></div>
+<div class="result-row"><span class="rr-label">Средняя маржа (взвешенная)</span><span class="rr-value" id="vsp-avg-margin">—</span></div>
+</div>
+
+<div class="grid2" style="margin-top:16px">
+  <div class="result-box" style="background:var(--blue)">
+    <div class="r-label">Выручка за год</div>
+    <div class="r-value" id="vsp-big-rev">—</div>
+  </div>
+  <div class="result-box" style="background:var(--teal)">
+    <div class="r-label">Чистыми за год</div>
+    <div class="r-value" id="vsp-big-net">—</div>
+  </div>
+</div>
+
+<!-- NOTES -->
+<div class="notes-area" id="notes-vsp">
+  <div class="note-header"><span>Заметки — проекты</span><button class="btn btn-sm" onclick="addNote('notes-vsp')">+ Заметка</button></div>
+</div>
+</div>
+<hr class="sep">
+
+<!-- ============================================ -->
+<!-- КАНАЛ 3: ШОП -->
+<!-- ============================================ -->
+<div class="section" id="sec-shop">
+<div class="section-head">
+  <h2>Канал 3 — Шоп (Shop)</h2>
+  <span class="tag">e-commerce</span>
+</div>
+<p class="desc">Четыре направления параллельно: лимитированные принты, digital products, мерч коллабов и print-on-demand. Комиссионная модель — артисты продают, Badlon берёт процент.</p>
+
+<div id="shop-categories">
+<!-- Category 1: Prints -->
+<div class="project-card" id="shop-c-0">
+  <h4>
+    <span>Лимитированные принты фотографов</span>
+    <button class="btn-del" onclick="this.closest('.project-card').remove();calcShop()">✕</button>
+  </h4>
+  <div class="grid4">
+    <div><label>Средний чек (€)</label><input type="number" class="shop-avg" value="90" min="0" step="10" oninput="calcShop()"></div>
+    <div><label>Продаж/мес</label><input type="number" class="shop-qty" value="8" min="0" step="1" oninput="calcShop()"></div>
+    <div><label>Наш % комиссии</label><input type="number" class="shop-comm" value="25" min="0" max="100" step="1" oninput="calcShop()"><span class="pct" style="margin-left:4px">%</span></div>
+    <div><label style="color:var(--tx3)">Наш доход/мес</label><div class="shop-result" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0;color:var(--teal)">—</div></div>
+  </div>
+</div>
+
+<!-- Category 2: Digital -->
+<div class="project-card" id="shop-c-1">
+  <h4>
+    <span>Digital products (пресеты, обои, zines)</span>
+    <button class="btn-del" onclick="this.closest('.project-card').remove();calcShop()">✕</button>
+  </h4>
+  <div class="grid4">
+    <div><label>Средний чек (€)</label><input type="number" class="shop-avg" value="10" min="0" step="1" oninput="calcShop()"></div>
+    <div><label>Продаж/мес</label><input type="number" class="shop-qty" value="25" min="0" step="5" oninput="calcShop()"></div>
+    <div><label>Наш % комиссии</label><input type="number" class="shop-comm" value="85" min="0" max="100" step="1" oninput="calcShop()"><span class="pct" style="margin-left:4px">%</span></div>
+    <div><label style="color:var(--tx3)">Наш доход/мес</label><div class="shop-result" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0;color:var(--teal)">—</div></div>
+  </div>
+</div>
+
+<!-- Category 3: Merch -->
+<div class="project-card" id="shop-c-2">
+  <h4>
+    <span>Мерч коллабов (с брендами)</span>
+    <button class="btn-del" onclick="this.closest('.project-card').remove();calcShop()">✕</button>
+  </h4>
+  <div class="grid4">
+    <div><label>Средний чек (€)</label><input type="number" class="shop-avg" value="40" min="0" step="5" oninput="calcShop()"></div>
+    <div><label>Продаж/мес</label><input type="number" class="shop-qty" value="5" min="0" step="1" oninput="calcShop()"></div>
+    <div><label>Наш % комиссии</label><input type="number" class="shop-comm" value="30" min="0" max="100" step="1" oninput="calcShop()"><span class="pct" style="margin-left:4px">%</span></div>
+    <div><label style="color:var(--tx3)">Наш доход/мес</label><div class="shop-result" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0;color:var(--teal)">—</div></div>
+  </div>
+</div>
+</div><!-- end shop-categories -->
+
+<button class="btn btn-add" onclick="addShopCategory()" style="margin-top:6px;width:100%">+ Добавить категорию товара</button>
+
+<!-- PRINT MAGAZINE CALCULATOR -->
+<div class="sub-section" style="margin-top:20px;background:#fff;border:1px solid var(--border)">
+<h3>Калькулятор печатного журнала (Print Magazine)</h3>
+<div class="grid3">
+  <div><label>Цена за экземпляр (€)</label><input type="number" id="pm-price" value="45" min="0" step="5" oninput="calcPrint()"></div>
+  <div><label>Тираж (экз.)</label><input type="number" id="pm-run" value="1000" min="0" step="100" oninput="calcPrint()"></div>
+  <div><label>Выпусков в год</label><input type="number" id="pm-issues" value="2" min="0" step="1" oninput="calcPrint()"></div>
+</div>
+<div class="grid3" style="margin-top:8px">
+  <div><label>Себестоимость печати/экз. (€)</label><input type="number" id="pm-cogs" value="32" min="0" step="1" oninput="calcPrint()"></div>
+  <div><label>Продано (%)</label><input type="number" id="pm-sold-pct" value="50" min="0" max="100" step="5" oninput="calcPrint()"></div>
+  <div><label>Доставка/экз. (€)</label><input type="number" id="pm-ship" value="5" min="0" step="1" oninput="calcPrint()"></div>
+</div>
+<div class="grid3" style="margin-top:8px">
+  <div><label>Дизайн и предпечать (€)</label><input type="number" id="pm-design" value="2000" min="0" step="100" oninput="calcPrint()"></div>
+  <div><label>Авторские/фото (€)</label><input type="number" id="pm-authors" value="1000" min="0" step="100" oninput="calcPrint()"></div>
+  <div><label>Маркетинг/дистрибуция (€)</label><input type="number" id="pm-mkt" value="500" min="0" step="100" oninput="calcPrint()"></div>
+</div>
+<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--bg3)">
+  <div class="result-row"><span class="rr-label">Экземпляров продано/выпуск</span><span class="rr-value" id="pm-sold-qty">—</span></div>
+  <div class="result-row"><span class="rr-label">Выручка с продаж/выпуск</span><span class="rr-value" id="pm-rev-issue">—</span></div>
+  <div class="result-row"><span class="rr-label">Полная себестоимость/выпуск</span><span class="rr-value" id="pm-cost-issue">—</span></div>
+  <div class="result-row"><span class="rr-label">Прибыль/убыток за выпуск</span><span class="rr-value" id="pm-profit-issue">—</span></div>
+  <div class="result-row total"><span class="rr-label">Годовой итог (принт)</span><span class="rr-value" id="pm-year-total">—</span></div>
+</div>
+</div>
+
+<!-- Shop Summary -->
+<div style="margin-top:20px; padding:16px; background:var(--bg2); border-radius:var(--radius)">
+<h3 style="font-size:0.78rem;text-transform:uppercase;letter-spacing:1.5px;color:var(--tx2);margin-bottom:12px">Сводка по шопу (без журнала)</h3>
+<div id="shop-summary-rows"></div>
+<div class="result-row total"><span class="rr-label">Шоп GMV/мес</span><span class="rr-value" id="shop-gmv-month">—</span></div>
+<div class="result-row total"><span class="rr-label">Наш доход/мес</span><span class="rr-value color-teal" id="shop-our-month">—</span></div>
+<div class="result-row total"><span class="rr-label">Наш доход/год</span><span class="rr-value color-teal" id="shop-our-year">—</span></div>
+</div>
+
+<div class="grid2" style="margin-top:16px">
+  <div class="result-box" style="background:var(--coral)">
+    <div class="r-label">Шоп + журнал за год</div>
+    <div class="r-value" id="shop-big-total">—</div>
+  </div>
+  <div class="result-box" style="background:var(--teal)">
+    <div class="r-label">Журнал отдельно за год</div>
+    <div class="r-value" id="shop-big-print">—</div>
+  </div>
+</div>
+
+<!-- NOTES -->
+<div class="notes-area" id="notes-shop">
+  <div class="note-header"><span>Заметки — шоп</span><button class="btn btn-sm" onclick="addNote('notes-shop')">+ Заметка</button></div>
+</div>
+</div>
+<hr class="sep">
+
+<!-- ============================================ -->
+<!-- ОБЩИЙ ИТОГ -->
+<!-- ============================================ -->
+<div class="section" id="sec-total">
+<div class="section-head">
+  <h2>Общий итог — Year 1</h2>
+  <span class="tag">combined</span>
+</div>
+<div class="grid3">
+  <div class="result-box" style="background:var(--purple)">
+    <div class="r-label">Подписки</div>
+    <div class="r-value" id="gt-subs">—</div>
+  </div>
+  <div class="result-box" style="background:var(--blue)">
+    <div class="r-label">Проекты (VSP)</div>
+    <div class="r-value" id="gt-vsp">—</div>
+  </div>
+  <div class="result-box" style="background:var(--coral)">
+    <div class="r-label">Шоп + журнал</div>
+    <div class="r-value" id="gt-shop">—</div>
+  </div>
+</div>
+<div class="result-box" style="margin-top:12px;background:var(--accent);text-align:center">
+  <div class="r-label">ИТОГО выручка за год</div>
+  <div class="r-value" style="font-size:2.2rem" id="gt-total">—</div>
+  <div class="r-sub" id="gt-per-month">—</div>
+</div>
+
+<div class="highlight" style="margin-top:16px">
+  💡 Все цифры пересчитываются мгновенно при изменении любого поля. Заметки сохраняются в браузере автоматически (localStorage). Этот файл работает полностью оффлайн.
+</div>
+
+<!-- NOTES -->
+<div class="notes-area" id="notes-total">
+  <div class="note-header"><span>Заметки — общие</span><button class="btn btn-sm" onclick="addNote('notes-total')">+ Заметка</button></div>
+</div>
+</div>
+
+<div style="text-align:center;padding:3rem 0 1rem;font-size:0.72rem;color:var(--tx3)">
+  BADLON Financial Calculator · v1.0 · 2026<br>
+  Данные сохраняются локально в вашем браузере
+</div>
+
+</div><!-- end container -->
+
+<script>
+// ============================================
+// UTILITIES
+// ============================================
+function fmt(n) { return '€' + Math.round(n).toLocaleString('ru-RU'); }
+function fmtK(n) { return '€' + (n >= 1000 ? Math.round(n/1000) + 'K' : Math.round(n)); }
+function pct(n) { return Math.round(n) + '%'; }
+function val(id) { return parseFloat(document.getElementById(id)?.value) || 0; }
+
+// ============================================
+// CHANNEL 1: SUBSCRIPTIONS
+// ============================================
+let subExpenseCounter = 0;
+
+function addSubExpense() {
+  subExpenseCounter++;
+  const div = document.createElement('div');
+  div.className = 'expense-row';
+  div.id = 'sexp-' + subExpenseCounter;
+  div.innerHTML = '<input type="text" value="Новая статья" style="flex:1">' +
+    '<input type="number" value="0" min="0" max="100" step="0.5" oninput="calcSubs()" style="width:70px;text-align:right">' +
+    '<span class="pct">%</span>' +
+    '<button class="btn-del" onclick="this.parentElement.remove();calcSubs()">✕</button>';
+  document.getElementById('s-custom-expenses').appendChild(div);
+}
+
+function calcSubs() {
+  // Pricing
+  const p1 = val('s-price1'), p2 = val('s-price2');
+  const sh1 = val('s-share1') / 100, sh2 = val('s-share2') / 100;
+  const tax = val('s-tax') / 100;
+  const arpu = (p1 * sh1 + p2 * sh2) * (1 + tax);
+
+  // Expenses: sum fixed + custom
+  const fixedIds = ['s-exp-acq','s-exp-dev','s-exp-host','s-exp-saas','s-exp-mkt','s-exp-tax'];
+  let totalExpPct = 0;
+  fixedIds.forEach(id => { totalExpPct += val(id); });
+  // Custom expenses
+  document.querySelectorAll('#s-custom-expenses .expense-row input[type="number"]').forEach(inp => {
+    totalExpPct += parseFloat(inp.value) || 0;
+  });
+  const marginPct = 100 - totalExpPct;
+  document.getElementById('s-total-exp').textContent = pct(totalExpPct);
+  document.getElementById('s-margin-pct').textContent = pct(marginPct);
+  document.getElementById('s-margin-pct').style.color = marginPct > 40 ? 'var(--teal)' : marginPct > 20 ? 'var(--amber)' : 'var(--red)';
+
+  // Traffic & conversion
+  const orgT = val('s-org-traffic'), orgC = val('s-org-conv') / 100;
+  const paidT = val('s-paid-traffic'), paidC = val('s-paid-conv') / 100;
+  const vspS = val('s-vsp-subs'), womS = val('s-wom-subs');
+  const churn = val('s-churn') / 100;
+  const newPerMonth = Math.round(orgT * orgC + paidT * paidC + vspS + womS);
+  document.getElementById('s-new-per-month').textContent = newPerMonth;
+
+  // CAC calculation
+  const mktPct = val('s-exp-mkt') / 100;
+  const paidNewPerMonth = Math.round(paidT * paidC);
+  const mktBudgetPerMonth = arpu * newPerMonth * mktPct; // rough: mkt% of total rev
+  const cac = paidNewPerMonth > 0 ? mktBudgetPerMonth / paidNewPerMonth : 0;
+  document.getElementById('s-cac').textContent = cac > 0 ? fmt(cac) : '—';
+
+  // 12-month projection
+  let subs = 0, yearRev = 0, yearNet = 0;
+  const tbody = document.getElementById('s-projection-body');
+  tbody.innerHTML = '';
+  const months = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+  for (let i = 0; i < 12; i++) {
+    const churned = Math.round(subs * churn);
+    subs = subs + newPerMonth - churned;
+    if (subs < 0) subs = 0;
+    const mRev = subs * arpu;
+    const mNet = mRev * (marginPct / 100);
+    yearRev += mRev;
+    yearNet += mNet;
+    const tr = document.createElement('tr');
+    tr.style.borderBottom = '1px solid var(--bg3)';
+    tr.innerHTML = '<td style="padding:5px 8px">' + months[i] + '</td>' +
+      '<td style="padding:5px 8px;text-align:right;font-family:var(--mono);font-size:0.8rem">+' + newPerMonth + '</td>' +
+      '<td style="padding:5px 8px;text-align:right;font-family:var(--mono);font-size:0.8rem;color:var(--red)">-' + churned + '</td>' +
+      '<td style="padding:5px 8px;text-align:right;font-family:var(--mono);font-size:0.8rem;font-weight:600">' + subs + '</td>' +
+      '<td style="padding:5px 8px;text-align:right;font-family:var(--mono);font-size:0.8rem">' + fmt(mRev) + '</td>' +
+      '<td style="padding:5px 8px;text-align:right;font-family:var(--mono);font-size:0.8rem;color:var(--teal)">' + fmt(mNet) + '</td>';
+    tbody.appendChild(tr);
+  }
+
+  // Totals
+  document.getElementById('s-total-subs').textContent = subs.toLocaleString('ru-RU');
+  document.getElementById('s-total-rev').textContent = fmtK(yearRev);
+  document.getElementById('s-total-net').textContent = fmtK(yearNet);
+  // LTV
+  const ltv = churn > 0 ? (arpu * (marginPct/100)) / churn : 0;
+  document.getElementById('s-total-ltv').textContent = 'LTV: ' + fmt(ltv) + ' · LTV:CAC ' + (cac > 0 ? (ltv/cac).toFixed(1) + ':1' : '—');
+
+  window._subsYearRev = yearRev;
+  calcGrandTotal();
+  saveState();
+}
+
+// ============================================
+// CHANNEL 2: VSP PROJECTS
+// ============================================
+let vspCounter = 4; // starting after 4 default projects
+
+function calcVSP() {
+  let totalRev = 0, totalNet = 0;
+  const summaryDiv = document.getElementById('vsp-summary-rows');
+  summaryDiv.innerHTML = '';
+  const cards = document.querySelectorAll('#vsp-projects .project-card');
+
+  cards.forEach(card => {
+    const id = card.id.replace('vsp-p-','');
+    const price = parseFloat(card.querySelector('[id$="-price"]')?.value) || 0;
+    const qty = parseFloat(card.querySelector('[id$="-qty"]')?.value) || 0;
+    const team = parseFloat(card.querySelector('[id$="-team"]')?.value) || 0;
+    const post = parseFloat(card.querySelector('[id$="-post"]')?.value) || 0;
+    const web = parseFloat(card.querySelector('[id$="-web"]')?.value) || 0;
+    const other = parseFloat(card.querySelector('[id$="-other"]')?.value) || 0;
+    const costPer = team + post + web + other;
+    const rev = price * qty;
+    const net = (price - costPer) * qty;
+    const margin = price > 0 ? ((price - costPer) / price * 100) : 0;
+
+    const costEl = card.querySelector('[id$="-cost"]');
+    const marginEl = card.querySelector('[id$="-margin"]');
+    const badgeEl = card.querySelector('[id$="-badge"]');
+    if (costEl) costEl.textContent = fmt(costPer);
+    if (marginEl) { marginEl.textContent = pct(margin); marginEl.style.color = margin > 50 ? 'var(--teal)' : margin > 30 ? 'var(--amber)' : 'var(--red)'; }
+    if (badgeEl) badgeEl.textContent = pct(margin) + ' маржа';
+
+    totalRev += rev;
+    totalNet += net;
+
+    // Summary row
+    const nameEl = card.querySelector('h4 span:first-child');
+    const name = nameEl ? nameEl.textContent.trim() : 'Проект';
+    summaryDiv.innerHTML += '<div class="result-row"><span class="rr-label">' + name + ' (' + qty + ' шт)</span><span class="rr-value">' + fmt(rev) + ' / ' + '<span style="color:var(--teal)">' + fmt(net) + '</span></span></div>';
+  });
+
+  document.getElementById('vsp-total-rev').textContent = fmt(totalRev);
+  document.getElementById('vsp-total-net').textContent = fmt(totalNet);
+  document.getElementById('vsp-avg-margin').textContent = totalRev > 0 ? pct(totalNet / totalRev * 100) : '—';
+  document.getElementById('vsp-big-rev').textContent = fmtK(totalRev);
+  document.getElementById('vsp-big-net').textContent = fmtK(totalNet);
+
+  window._vspYearRev = totalRev;
+  calcGrandTotal();
+  saveState();
+}
+
+function addVSPProject() {
+  const n = vspCounter++;
+  const colors = ['var(--teal)','var(--blue)','var(--purple)','var(--amber)','var(--coral)','var(--pink)'];
+  const bgColors = ['#e1f5ee','#e6f1fb','#eeedfe','#faeeda','#faece7','#fbeaf0'];
+  const ci = n % colors.length;
+  const div = document.createElement('div');
+  div.className = 'project-card';
+  div.id = 'vsp-p-' + n;
+  div.innerHTML = '<h4><span>Новый проект <small style="font-weight:400;color:var(--tx3)">(тип)</small></span>' +
+    '<span class="margin-badge" id="vsp-p-'+n+'-badge" style="background:'+bgColors[ci]+';color:'+colors[ci]+'">—</span>' +
+    '<button class="btn-del" onclick="this.closest(\'.project-card\').remove();calcVSP()" style="margin-left:8px">✕</button></h4>' +
+    '<div class="grid4">' +
+    '<div><label>Цена (€)</label><input type="number" id="vsp-p-'+n+'-price" value="3000" min="0" step="500" oninput="calcVSP()"></div>' +
+    '<div><label>Кол-во/год</label><input type="number" id="vsp-p-'+n+'-qty" value="2" min="0" step="1" oninput="calcVSP()"></div>' +
+    '<div><label>Команда (€)</label><input type="number" id="vsp-p-'+n+'-team" value="500" min="0" step="100" oninput="calcVSP()"></div>' +
+    '<div><label>Постпродакшн (€)</label><input type="number" id="vsp-p-'+n+'-post" value="200" min="0" step="50" oninput="calcVSP()"></div>' +
+    '</div><div class="grid4" style="margin-top:6px">' +
+    '<div><label>Веб-разработка (€)</label><input type="number" id="vsp-p-'+n+'-web" value="100" min="0" step="50" oninput="calcVSP()"></div>' +
+    '<div><label>Прочие расходы (€)</label><input type="number" id="vsp-p-'+n+'-other" value="50" min="0" step="50" oninput="calcVSP()"></div>' +
+    '<div><label style="color:var(--tx3)">Итого затрат</label><div id="vsp-p-'+n+'-cost" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0">—</div></div>' +
+    '<div><label style="color:var(--tx3)">Маржа</label><div id="vsp-p-'+n+'-margin" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0;color:var(--teal)">—</div></div></div>';
+  document.getElementById('vsp-projects').appendChild(div);
+  calcVSP();
+}
+
+// ============================================
+// CHANNEL 3: SHOP
+// ============================================
+let shopCounter = 3;
+
+function calcShop() {
+  let totalGMV = 0, totalOurs = 0;
+  const summaryDiv = document.getElementById('shop-summary-rows');
+  summaryDiv.innerHTML = '';
+  const cards = document.querySelectorAll('#shop-categories .project-card');
+
+  cards.forEach(card => {
+    const avgEl = card.querySelector('.shop-avg');
+    const qtyEl = card.querySelector('.shop-qty');
+    const commEl = card.querySelector('.shop-comm');
+    const resEl = card.querySelector('.shop-result');
+    const avg = parseFloat(avgEl?.value) || 0;
+    const qty = parseFloat(qtyEl?.value) || 0;
+    const comm = (parseFloat(commEl?.value) || 0) / 100;
+    const gmv = avg * qty;
+    const ours = gmv * comm;
+    if (resEl) resEl.textContent = fmt(ours) + '/мес';
+    totalGMV += gmv;
+    totalOurs += ours;
+
+    const name = card.querySelector('h4 span:first-child')?.textContent?.trim() || 'Категория';
+    summaryDiv.innerHTML += '<div class="result-row"><span class="rr-label">' + name + '</span><span class="rr-value">' + fmt(ours) + '/мес</span></div>';
+  });
+
+  document.getElementById('shop-gmv-month').textContent = fmt(totalGMV);
+  document.getElementById('shop-our-month').textContent = fmt(totalOurs);
+  document.getElementById('shop-our-year').textContent = fmt(totalOurs * 12);
+
+  // Add print magazine result
+  calcPrint();
+  const printYear = window._printYearTotal || 0;
+  const shopPlusprint = totalOurs * 12 + printYear;
+  document.getElementById('shop-big-total').textContent = fmtK(shopPlusprint);
+  document.getElementById('shop-big-print').textContent = fmtK(printYear);
+
+  window._shopYearTotal = shopPlusprint;
+  calcGrandTotal();
+  saveState();
+}
+
+function addShopCategory() {
+  shopCounter++;
+  const div = document.createElement('div');
+  div.className = 'project-card';
+  div.innerHTML = '<h4><span>Новая категория</span><button class="btn-del" onclick="this.closest(\'.project-card\').remove();calcShop()">✕</button></h4>' +
+    '<div class="grid4">' +
+    '<div><label>Средний чек (€)</label><input type="number" class="shop-avg" value="30" min="0" step="5" oninput="calcShop()"></div>' +
+    '<div><label>Продаж/мес</label><input type="number" class="shop-qty" value="10" min="0" step="1" oninput="calcShop()"></div>' +
+    '<div><label>Наш % комиссии</label><input type="number" class="shop-comm" value="25" min="0" max="100" step="1" oninput="calcShop()"><span class="pct" style="margin-left:4px">%</span></div>' +
+    '<div><label style="color:var(--tx3)">Наш доход/мес</label><div class="shop-result" style="font-family:var(--mono);font-size:0.85rem;padding:8px 0;color:var(--teal)">—</div></div></div>';
+  document.getElementById('shop-categories').appendChild(div);
+  calcShop();
+}
+
+// ============================================
+// PRINT MAGAZINE CALCULATOR
+// ============================================
+function calcPrint() {
+  const price = val('pm-price');
+  const run = val('pm-run');
+  const issues = val('pm-issues');
+  const cogs = val('pm-cogs');
+  const soldPct = val('pm-sold-pct') / 100;
+  const ship = val('pm-ship');
+  const design = val('pm-design');
+  const authors = val('pm-authors');
+  const mkt = val('pm-mkt');
+
+  const soldQty = Math.round(run * soldPct);
+  const revIssue = soldQty * price;
+  const printCost = run * cogs;
+  const shipCost = soldQty * ship;
+  const costIssue = printCost + shipCost + design + authors + mkt;
+  const profitIssue = revIssue - costIssue;
+  const yearTotal = profitIssue * issues;
+
+  document.getElementById('pm-sold-qty').textContent = soldQty.toLocaleString('ru-RU') + ' экз.';
+  document.getElementById('pm-rev-issue').textContent = fmt(revIssue);
+  document.getElementById('pm-cost-issue').textContent = fmt(costIssue);
+  const profitEl = document.getElementById('pm-profit-issue');
+  profitEl.textContent = fmt(profitIssue);
+  profitEl.style.color = profitIssue >= 0 ? 'var(--teal)' : 'var(--red)';
+  const yearEl = document.getElementById('pm-year-total');
+  yearEl.textContent = fmt(yearTotal);
+  yearEl.style.color = yearTotal >= 0 ? 'var(--teal)' : 'var(--red)';
+
+  window._printYearTotal = yearTotal > 0 ? yearTotal : 0;
+  // Also store revenue for grand total
+  window._printYearRev = revIssue * issues;
+}
+
+// ============================================
+// GRAND TOTAL
+// ============================================
+function calcGrandTotal() {
+  // Subs: stored from calcSubs
+  const subsYearRev = window._subsYearRev || 0;
+
+  // VSP: stored from calcVSP
+  const vspYearRev = window._vspYearRev || 0;
+
+  // Shop: stored from calcShop
+  const shopTotal = window._shopYearTotal || 0;
+
+  const grandTotal = subsYearRev + vspYearRev + shopTotal;
+
+  document.getElementById('gt-subs').textContent = fmtK(subsYearRev);
+  document.getElementById('gt-vsp').textContent = fmtK(vspYearRev);
+  document.getElementById('gt-shop').textContent = fmtK(shopTotal);
+  document.getElementById('gt-total').textContent = fmt(grandTotal);
+  document.getElementById('gt-per-month').textContent = '≈ ' + fmt(grandTotal / 12) + '/мес';
+}
+
+// ============================================
+// NOTES SYSTEM
+// ============================================
+function addNote(containerId) {
+  const container = document.getElementById(containerId);
+  const block = document.createElement('div');
+  block.className = 'note-block';
+  const now = new Date().toLocaleString('ru-RU', {day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  block.innerHTML = '<span class="note-time">' + now + '</span>' +
+    '<textarea placeholder="..." oninput="this.style.height=\'auto\';this.style.height=this.scrollHeight+\'px\';saveNotes()"></textarea>' +
+    '<button class="btn-del" onclick="this.closest(\'.note-block\').remove();saveNotes()">✕</button>';
+  container.appendChild(block);
+  block.querySelector('textarea').focus();
+}
+
+function saveNotes() {
+  const areas = ['notes-subs','notes-vsp','notes-shop','notes-total'];
+  const data = {};
+  areas.forEach(id => {
+    const blocks = document.querySelectorAll('#' + id + ' .note-block');
+    data[id] = [];
+    blocks.forEach(b => {
+      data[id].push({
+        text: b.querySelector('textarea').value,
+        time: b.querySelector('.note-time').textContent
+      });
+    });
+  });
+  localStorage.setItem('badlon-notes', JSON.stringify(data));
+}
+
+function loadNotes() {
+  try {
+    const raw = localStorage.getItem('badlon-notes');
+    if (!raw) return;
+    const data = JSON.parse(raw);
+    Object.keys(data).forEach(containerId => {
+      const container = document.getElementById(containerId);
+      if (!container) return;
+      data[containerId].forEach(note => {
+        const block = document.createElement('div');
+        block.className = 'note-block';
+        block.innerHTML = '<span class="note-time">' + (note.time || '') + '</span>' +
+          '<textarea oninput="this.style.height=\'auto\';this.style.height=this.scrollHeight+\'px\';saveNotes()">' + (note.text || '') + '</textarea>' +
+          '<button class="btn-del" onclick="this.closest(\'.note-block\').remove();saveNotes()">✕</button>';
+        container.appendChild(block);
+      });
+    });
+  } catch(e) { console.log('Notes load error', e); }
+}
+
+// ============================================
+// SAVE / LOAD INPUT STATE
+// ============================================
+function saveState() {
+  try {
+    const inputs = document.querySelectorAll('input[type="number"][id], input[type="text"][id]');
+    const state = {};
+    inputs.forEach(inp => { if (inp.id) state[inp.id] = inp.value; });
+    localStorage.setItem('badlon-calc-state', JSON.stringify(state));
+  } catch(e) {}
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem('badlon-calc-state');
+    if (!raw) return;
+    const state = JSON.parse(raw);
+    Object.keys(state).forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.value = state[id];
+    });
+  } catch(e) { console.log('State load error', e); }
+}
+
+// ============================================
+// RESET TO DEFAULTS
+// ============================================
+const DEFAULTS = {
+  's-price1':12, 's-share1':100, 's-price2':0, 's-share2':0, 's-tax':20,
+  's-exp-acq':3, 's-exp-dev':24, 's-exp-host':5, 's-exp-saas':1, 's-exp-mkt':7, 's-exp-tax':15,
+  's-org-traffic':15000, 's-org-conv':0.5, 's-paid-traffic':3000, 's-paid-conv':2.0,
+  's-vsp-subs':20, 's-wom-subs':10, 's-churn':4,
+  'vsp-p-0-price':3000,'vsp-p-0-qty':6,'vsp-p-0-team':300,'vsp-p-0-post':200,'vsp-p-0-web':100,'vsp-p-0-other':50,
+  'vsp-p-2-price':8000,'vsp-p-2-qty':2,'vsp-p-2-team':3000,'vsp-p-2-post':800,'vsp-p-2-web':800,'vsp-p-2-other':400,
+  'vsp-p-3-price':2000,'vsp-p-3-qty':4,'vsp-p-3-team':400,'vsp-p-3-post':150,'vsp-p-3-web':0,'vsp-p-3-other':0,
+  'pm-price':45,'pm-run':1000,'pm-issues':2,'pm-cogs':32,'pm-sold-pct':50,'pm-ship':5,
+  'pm-design':2000,'pm-authors':1000,'pm-mkt':500
+};
+
+function resetDefaults() {
+  if (!confirm('Сбросить все значения на стандартные? Заметки останутся.')) return;
+  localStorage.removeItem('badlon-calc-state');
+  Object.keys(DEFAULTS).forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = DEFAULTS[id];
+  });
+  document.getElementById('s-custom-expenses').innerHTML = '';
+  calcSubs(); calcVSP(); calcShop(); calcPrint();
+}
+
+// ============================================
+// INIT
+// ============================================
+window.addEventListener('DOMContentLoaded', function() {
+  loadState();
+  loadNotes();
+  calcSubs();
+  calcVSP();
+  calcShop();
+  calcPrint();
+});
+</script>
+</body>
+</html>
